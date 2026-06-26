@@ -1,0 +1,18 @@
+{
+  "name": "skill-manager",
+  "version": "1.0.0",
+  "description": "本地 CLI 工具，统一管理 AI agent skill",
+  "type": "module",
+  "bin": {
+    "skill": "./src/index.js"
+  },
+  "scripts": {
+    "test": "echo \"No tests yet\""
+  },
+  "dependencies": {
+    "@inquirer/prompts": "^8.5.2",
+    "commander": "^12.0.0",
+    "gray-matter": "^4.0.3",
+    "inquirer": "^9.0.0"
+  }
+}

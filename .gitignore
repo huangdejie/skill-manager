@@ -1,0 +1,5 @@
+node_modules/
+.claude/
+specs/
+skills-lock.json
+CLAUDE.md
