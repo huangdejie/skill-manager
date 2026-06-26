@@ -13,16 +13,28 @@ function formatTags(tags) {
   return (Array.isArray(tags) ? tags : [tags]).join(', ');
 }
 
+const TERM_WIDTH = process.stdout.columns || 120;
+const DESC_MAX = Math.max(20, TERM_WIDTH - 60);
+
+function truncate(str, max) {
+  return str.length > max ? str.slice(0, max - 1) + '…' : str;
+}
+
 function printTable(rows, columns) {
-  const widths = columns.map(col =>
-    Math.max(col.label.length, ...rows.map(r => String(r[col.key] ?? '').length))
-  );
+  const widths = columns.map(col => {
+    const natural = Math.max(col.label.length, ...rows.map(r => String(r[col.key] ?? '').length));
+    return col.key === 'description' ? Math.min(natural, DESC_MAX) : natural;
+  });
   const header = columns.map((col, i) => col.label.padEnd(widths[i])).join('  ');
   const divider = widths.map(w => '-'.repeat(w)).join('  ');
   console.log(header);
   console.log(divider);
   rows.forEach(row => {
-    console.log(columns.map((col, i) => String(row[col.key] ?? '').padEnd(widths[i])).join('  '));
+    console.log(columns.map((col, i) => {
+      const val = String(row[col.key] ?? '');
+      const cell = col.key === 'description' ? truncate(val, widths[i]) : val;
+      return cell.padEnd(widths[i]);
+    }).join('  '));
   });
 }
 
