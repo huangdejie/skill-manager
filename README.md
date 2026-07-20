@@ -8,14 +8,30 @@
 
 ## 安装
 
+### 方式一：从 GitHub 直接安装（推荐）
+
 ```bash
-git clone <repo>
+npm install -g https://github.com/huangdejie/skill-manager.git
+```
+
+安装完成后，`skill` 命令即可全局使用。
+
+### 方式二：开发模式安装
+
+```bash
+git clone https://github.com/huangdejie/skill-manager.git
 cd skill-manager
 npm install
 npm link
 ```
 
-安装完成后，`skill` 命令即可全局使用。
+此方式适合需要修改代码或频繁调试的开发场景。
+
+### 卸载
+
+```bash
+npm uninstall -g skill-manager
+```
 
 ## 快速开始
 
