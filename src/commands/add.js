@@ -4,7 +4,8 @@ import { confirm } from '@inquirer/prompts';
 import { getConfig } from '../config.js';
 import { readSkill } from '../skill.js';
 import { detectTargetPaths } from '../adapters/index.js';
-import { set, hashFile } from '../lockfile.js';
+import { set, hashDir } from '../lockfile.js';
+import { copyDir } from '../copy.js';
 
 export default async function add(name, { link = false } = {}) {
   const { library } = getConfig();
@@ -44,8 +45,7 @@ export default async function add(name, { link = false } = {}) {
       fs.symlinkSync(sourceDir, skillDir);
       console.log(`✓ ${tool}: 软链接已创建`);
     } else {
-      fs.mkdirSync(skillDir, { recursive: true });
-      fs.copyFileSync(path.join(sourceDir, 'SKILL.md'), path.join(skillDir, 'SKILL.md'));
+      copyDir(sourceDir, skillDir);
       console.log(`✓ ${tool}: 已复制`);
     }
   }
@@ -53,7 +53,6 @@ export default async function add(name, { link = false } = {}) {
   if (link) {
     set(projectDir, name, { link: true });
   } else {
-    const hash = hashFile(path.join(sourceDir, 'SKILL.md'));
-    set(projectDir, name, { hash, link: false });
+    set(projectDir, name, { hash: hashDir(sourceDir), link: false });
   }
 }

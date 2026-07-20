@@ -52,12 +52,12 @@ program
   });
 
 program
-  .command('sync [name]')
-  .description('将项目内 skill 更新到中心库最新版本')
+  .command('pull [name]')
+  .description('将项目内 skill 更新到中心库最新版本（中心库 → 本地）')
   .option('--force', '强制覆盖本地改动')
   .action(async (name, options) => {
-    const { default: sync } = await import('./commands/sync.js');
-    await sync(name, options);
+    const { default: pull } = await import('./commands/pull.js');
+    await pull(name, options);
   });
 
 program

@@ -2,9 +2,10 @@ import fs from 'fs';
 import path from 'path';
 import { getConfig } from '../config.js';
 import { detectTargetPaths } from '../adapters/index.js';
-import { get, set, hashFile } from '../lockfile.js';
+import { set, hashDir } from '../lockfile.js';
+import { copyDir } from '../copy.js';
 
-export default async function sync(name, { force = false } = {}) {
+export default async function pull(name, { force = false } = {}) {
   const { library } = getConfig();
   const projectDir = process.cwd();
 
@@ -24,18 +25,17 @@ export default async function sync(name, { force = false } = {}) {
       continue;
     }
 
-    const sourceFile = path.join(library, skillName, 'SKILL.md');
-    if (!fs.existsSync(sourceFile)) {
+    const sourceDir = path.join(library, skillName);
+    if (!fs.existsSync(path.join(sourceDir, 'SKILL.md'))) {
       console.log(`⚠ ${skillName}: 中心库中已不存在，跳过`);
       skipped++;
       continue;
     }
 
     const targets = detectTargetPaths(projectDir, skillName);
-    const hasLocalChange = targets.some(({ skillDir }) => {
-      const localFile = path.join(skillDir, 'SKILL.md');
-      return fs.existsSync(localFile) && hashFile(localFile) !== entry.hash;
-    });
+    const hasLocalChange = targets.some(({ skillDir }) =>
+      fs.existsSync(skillDir) && hashDir(skillDir) !== entry.hash
+    );
 
     if (hasLocalChange && !force) {
       console.log(`⚠ skipped  ${skillName} (local modifications, use --force to overwrite)`);
@@ -44,12 +44,11 @@ export default async function sync(name, { force = false } = {}) {
     }
 
     for (const { skillDir } of targets) {
-      if (!fs.existsSync(skillDir)) fs.mkdirSync(skillDir, { recursive: true });
-      fs.copyFileSync(sourceFile, path.join(skillDir, 'SKILL.md'));
+      if (fs.existsSync(skillDir)) fs.rmSync(skillDir, { recursive: true });
+      copyDir(sourceDir, skillDir);
     }
 
-    const newHash = hashFile(sourceFile);
-    set(projectDir, skillName, { hash: newHash, link: false });
+    set(projectDir, skillName, { hash: hashDir(sourceDir), link: false });
     console.log(`✓ updated  ${skillName}`);
     updated++;
   }

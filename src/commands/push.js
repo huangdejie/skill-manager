@@ -3,6 +3,7 @@ import path from 'path';
 import { confirm, input, select } from '@inquirer/prompts';
 import { getConfig } from '../config.js';
 import { readSkill, validateSkill, writeSkill } from '../skill.js';
+import { copyDir } from '../copy.js';
 
 const TOOL_DIRS = ['.claude/skills', '.opencode/skills'];
 
@@ -40,8 +41,7 @@ export default async function push(nameOrPath) {
     fs.rmSync(destDir, { recursive: true });
   }
 
-  fs.mkdirSync(destDir, { recursive: true });
-  fs.copyFileSync(path.join(sourceDir, 'SKILL.md'), path.join(destDir, 'SKILL.md'));
+  copyDir(sourceDir, destDir);
   console.log(`✓ "${skill.data.name}" 已推入中心库`);
 }
 

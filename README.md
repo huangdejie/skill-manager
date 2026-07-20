@@ -37,10 +37,10 @@ skill list
 skill add schema-query
 ```
 
-**4. 同步更新**
+**4. 更新到中心库最新版本**
 
 ```bash
-skill sync
+skill pull
 ```
 
 ---
@@ -68,9 +68,9 @@ skill info <name>             # 查看某个 skill 的详情
 skill add <name>              # 复制 skill 到当前项目
 skill add <name> --link       # 以软链接方式安装（始终跟随中心库最新版本）
 skill remove <name>           # 从当前项目移除 skill
-skill sync                    # 同步所有 skill 到中心库最新版本
-skill sync <name>             # 只同步指定 skill
-skill sync --force            # 强制覆盖（含本地有改动的）
+skill pull                    # 更新所有已安装 skill 到中心库最新版本
+skill pull <name>             # 只更新指定 skill
+skill pull --force            # 强制覆盖（含本地有改动的）
 ```
 
 ### 库管理
@@ -85,12 +85,18 @@ skill delete <name>           # 从中心库删除 skill
 
 ## Skill 格式
 
-每个 skill 是一个目录，包含一个 `SKILL.md`，元数据写在 frontmatter 里：
+每个 skill 是一个目录，必须有 `SKILL.md`（元数据写在 frontmatter 里），可附带脚本、模板等其他文件，`add` / `push` / `pull` 都会完整复制整个目录：
 
 ```
 my-skill/
-└── SKILL.md
+├── SKILL.md
+├── scripts/
+│   └── run.sh
+└── templates/
+    └── example.md
 ```
+
+复制时自动排除临时文件：`.DS_Store`、`Thumbs.db`、`.git/`、`node_modules/`、`__pycache__/`、`*.pyc`、`*.pyo`、`*.swp`、`*~`。
 
 ```markdown
 ---
@@ -122,21 +128,23 @@ Skill 正文内容（prompt/指令）...
 | | 复制（默认）| 软链接（`--link`）|
 |--|------------|-----------------|
 | 安装方式 | `skill add <name>` | `skill add <name> --link` |
-| 中心库更新后 | 需要 `skill sync` | 自动生效 |
+| 中心库更新后 | 需要 `skill pull` | 自动生效 |
 | 项目可独立分享 | ✓ | ✗（依赖本机库路径）|
 
 ---
 
 ## 冲突处理
 
-**skill sync 检测本地改动：**
+**skill pull 检测本地改动：**
 
-安装时会在项目根目录生成 `.skill-lock.json`，记录每个 skill 的内容哈希。sync 时对比哈希判断是否有本地改动：
+安装时会在项目根目录生成 `.skill-lock.json`，记录每个 skill 的内容哈希。pull 时对比哈希判断是否有本地改动：
 
 ```
 ✓ updated  code-review
 ⚠ skipped  schema-query (local modifications, use --force to overwrite)
 ```
+
+软链接安装的 skill 始终跟随中心库，pull 时自动跳过；中心库中已删除的 skill 也会跳过并提示。
 
 **skill add / push / delete 遇到已存在内容时，均会提示确认后再执行。**
 

@@ -1,6 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import crypto from 'crypto';
+import { shouldExclude } from './copy.js';
 
 const LOCK_FILE = '.skill-lock.json';
 
@@ -34,7 +35,36 @@ export function remove(projectDir, name) {
   writeLock(projectDir, lock);
 }
 
-export function hashFile(filePath) {
-  const content = fs.readFileSync(filePath);
+function hashContent(content) {
   return crypto.createHash('sha1').update(content).digest('hex');
+}
+
+function collectFiles(dirPath, base = dirPath) {
+  const files = [];
+  for (const entry of fs.readdirSync(dirPath, { withFileTypes: true })) {
+    const fullPath = path.join(dirPath, entry.name);
+    const relativePath = path.relative(base, fullPath);
+    if (shouldExclude(relativePath)) continue;
+    if (entry.isDirectory()) {
+      files.push(...collectFiles(fullPath, base));
+    } else if (entry.isFile()) {
+      files.push(fullPath);
+    }
+  }
+  return files;
+}
+
+export function hashDir(dirPath) {
+  const hash = crypto.createHash('sha1');
+  const files = collectFiles(dirPath)
+    .map(f => path.relative(dirPath, f).split(path.sep).join('/'))
+    .sort();
+  for (const rel of files) {
+    const content = fs.readFileSync(path.join(dirPath, rel));
+    hash.update(rel);
+    hash.update('\0');
+    hash.update(hashContent(content));
+    hash.update('\0');
+  }
+  return hash.digest('hex');
 }
