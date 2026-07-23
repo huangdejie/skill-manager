@@ -83,9 +83,14 @@ skill info <name>             # 查看某个 skill 的详情
 ```bash
 skill add <name>              # 复制 skill 到当前项目
 skill add <name> --link       # 以软链接方式安装（始终跟随中心库最新版本）
+skill add <name> --tool codex # 只安装到 Codex
+skill add <name> --all        # 安装到所有检测到的工具
 skill remove <name>           # 从当前项目移除 skill
+skill remove <name> --tool codex # 只从 Codex 移除
 skill pull                    # 更新所有已安装 skill 到中心库最新版本
 skill pull <name>             # 只更新指定 skill
+skill pull <name> --tool codex # 只更新 Codex 中的副本
+skill pull <name> --all       # 更新所有检测到的工具副本
 skill pull --force            # 强制覆盖（含本地有改动的）
 ```
 
@@ -93,6 +98,7 @@ skill pull --force            # 强制覆盖（含本地有改动的）
 
 ```bash
 skill push <name>             # 将项目内的 skill 推入中心库
+skill push <name> --tool codex # 使用 Codex 中的副本作为来源
 skill push ./path/to/skill    # 从指定路径推入
 skill delete <name>           # 从中心库删除 skill
 ```
@@ -128,7 +134,7 @@ Skill 正文内容（prompt/指令）...
 
 ## 支持的工具
 
-`skill add` 时自动检测当前项目中存在哪些工具目录，无需手动指定：
+项目操作会自动检测当前项目中存在哪些工具目录：
 
 | 工具 | 检测目录 | 安装路径 |
 |------|---------|---------|
@@ -136,7 +142,15 @@ Skill 正文内容（prompt/指令）...
 | OpenCode | `.opencode/` | `.opencode/skills/<name>/` |
 | Codex | `.codex/` | `.codex/skills/<name>/` |
 
-这里管理的是项目级 skill；只有项目根目录中存在对应工具目录时，才会向该工具分发。多个工具同时存在时，skill 会同时安装到所有检测到的路径。例如 `.claude/`、`.opencode/` 和 `.codex/` 都存在时，将同时安装三份。
+这里管理的是项目级 skill；只有项目根目录中存在对应工具目录时，该工具才可被选择。
+
+- 只检测到一个工具时，`add`、`pull`、`remove` 会直接操作它。
+- 检测到多个工具时，未带选项会交互选择一个工具或全部工具。
+- 使用 `--tool claude-code`、`--tool opencode` 或 `--tool codex` 可以明确指定一个工具。
+- 使用 `--all` 可以明确操作所有检测到的工具。
+- `--tool` 与 `--all` 不能同时使用。
+
+`push <name>` 在多个工具中内容不同时会提示选择来源，也可以用 `--tool` 直接指定；从明确路径 push 时不需要选择工具。
 
 ---
 
@@ -154,14 +168,16 @@ Skill 正文内容（prompt/指令）...
 
 **skill pull 检测本地改动：**
 
-安装时会在项目根目录生成 `.skill-lock.json`，记录每个 skill 的内容哈希。pull 时对比哈希判断是否有本地改动：
+安装时会在项目根目录生成 `.skill-lock.json`，按工具分别记录每个 skill 的内容哈希。pull 时每个工具独立对比哈希并更新，因此 Codex 中的本地改动不会阻止 Claude Code 更新：
 
 ```
-✓ updated  code-review
-⚠ skipped  schema-query (local modifications, use --force to overwrite)
+✓ updated  claude-code: code-review
+⚠ skipped  codex: code-review (local modifications, use --force to overwrite)
 ```
 
 软链接安装的 skill 始终跟随中心库，pull 时自动跳过；中心库中已删除的 skill 也会跳过并提示。
+
+旧版本生成的单条锁记录会继续生效，并在下一次成功写入时自动迁移为按工具记录，无需手动处理。
 
 **skill add / push / delete 遇到已存在内容时，均会提示确认后再执行。**
 

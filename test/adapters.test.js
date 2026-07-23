@@ -2,7 +2,7 @@ import fs from 'fs';
 import path from 'path';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { TOOLS, detectTargetPaths } from '../src/adapters/index.js';
+import { TOOLS, detectTargetPaths, selectTargetPaths } from '../src/adapters/index.js';
 import { makeTempDir } from './helpers.js';
 
 test('tool registry is deeply frozen and includes Codex', () => {
@@ -46,4 +46,45 @@ test('detects all three tools in stable order', () => {
     'opencode',
     'codex',
   ]);
+});
+
+test('selects one explicit target or all targets', async () => {
+  const targets = [
+    { tool: 'claude-code', skillDir: '/project/.claude/skills/code-review' },
+    { tool: 'codex', skillDir: '/project/.codex/skills/code-review' },
+  ];
+
+  assert.deepEqual(await selectTargetPaths(targets, { tool: 'codex' }), [targets[1]]);
+  assert.deepEqual(await selectTargetPaths(targets, { all: true }), targets);
+});
+
+test('prompts when multiple targets are detected without an option', async () => {
+  const targets = [
+    { tool: 'claude-code', skillDir: '/project/.claude/skills/code-review' },
+    { tool: 'codex', skillDir: '/project/.codex/skills/code-review' },
+  ];
+
+  const selected = await selectTargetPaths(targets, {}, async question => {
+    assert.deepEqual(question.choices.map(choice => choice.value), [
+      'claude-code',
+      'codex',
+      '__all__',
+    ]);
+    return 'codex';
+  });
+
+  assert.deepEqual(selected, [targets[1]]);
+});
+
+test('rejects conflicting or undetected target options', async () => {
+  const targets = [{ tool: 'codex', skillDir: '/project/.codex/skills/code-review' }];
+
+  await assert.rejects(
+    selectTargetPaths(targets, { tool: 'codex', all: true }),
+    /不能同时使用/
+  );
+  await assert.rejects(
+    selectTargetPaths(targets, { tool: 'claude-code' }),
+    /当前可用：codex/
+  );
 });

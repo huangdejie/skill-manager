@@ -7,9 +7,15 @@ import { copyDir } from '../copy.js';
 import { TOOLS } from '../adapters/index.js';
 import { hashDir } from '../lockfile.js';
 
-export default async function push(nameOrPath) {
+export default async function push(nameOrPath, { tool } = {}) {
   const projectDir = process.cwd();
-  const sourceDir = await resolveSource(nameOrPath, projectDir);
+  let sourceDir;
+  try {
+    sourceDir = await resolveSource(nameOrPath, projectDir, select, tool);
+  } catch (error) {
+    console.error(error.message);
+    process.exit(1);
+  }
 
   if (!sourceDir) {
     console.error(`找不到 skill "${nameOrPath}"`);
@@ -45,13 +51,18 @@ export default async function push(nameOrPath) {
   console.log(`✓ "${skill.data.name}" 已推入中心库`);
 }
 
-export async function resolveSource(nameOrPath, projectDir, chooseSource = select) {
+export async function resolveSource(nameOrPath, projectDir, chooseSource = select, toolName) {
   if (nameOrPath.startsWith('.') || nameOrPath.startsWith('/')) {
     const resolved = path.resolve(nameOrPath);
     return fs.existsSync(resolved) ? resolved : null;
   }
 
+  if (toolName && !TOOLS.some(tool => tool.name === toolName)) {
+    throw new Error(`不支持的工具 "${toolName}"；可用：${TOOLS.map(tool => tool.name).join(', ')}`);
+  }
+
   const candidates = TOOLS
+    .filter(tool => !toolName || tool.name === toolName)
     .map(tool => ({
       tool,
       sourceDir: path.join(projectDir, tool.skillsDir, nameOrPath),

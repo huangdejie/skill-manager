@@ -47,3 +47,19 @@ test('offers every differing tool source and returns the selected source', async
 
   assert.equal(result, codexDir);
 });
+
+test('uses an explicitly selected tool source', async () => {
+  const projectDir = makeTempDir();
+  const claudeDir = path.join(projectDir, '.claude/skills/code-review');
+  const codexDir = path.join(projectDir, '.codex/skills/code-review');
+  writeSkill(claudeDir, 'code-review', 'Claude version');
+  writeSkill(codexDir, 'code-review', 'Codex version');
+
+  let prompted = false;
+  const result = await resolveSource('code-review', projectDir, async () => {
+    prompted = true;
+  }, 'codex');
+
+  assert.equal(result, codexDir);
+  assert.equal(prompted, false);
+});

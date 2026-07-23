@@ -1,13 +1,13 @@
 import fs from 'fs';
 import path from 'path';
-import { confirm } from '@inquirer/prompts';
+import { confirm, select } from '@inquirer/prompts';
 import { getConfig } from '../config.js';
 import { readSkill } from '../skill.js';
-import { detectTargetPaths } from '../adapters/index.js';
-import { set, hashDir } from '../lockfile.js';
+import { detectTargetPaths, selectTargetPaths } from '../adapters/index.js';
+import { setTarget, hashDir } from '../lockfile.js';
 import { copyDir } from '../copy.js';
 
-export default async function add(name, { link = false } = {}) {
+export default async function add(name, { link = false, tool, all = false } = {}) {
   const { library } = getConfig();
   const projectDir = process.cwd();
 
@@ -18,11 +18,15 @@ export default async function add(name, { link = false } = {}) {
     process.exit(1);
   }
 
-  const targets = detectTargetPaths(projectDir, name);
-  if (targets.length === 0) {
-    console.error('当前项目未检测到支持的工具目录（.claude/、.opencode/ 或 .codex/）');
+  const detectedTargets = detectTargetPaths(projectDir, name);
+  let targets;
+  try {
+    targets = await selectTargetPaths(detectedTargets, { tool, all }, select);
+  } catch (error) {
+    console.error(error.message);
     process.exit(1);
   }
+  const detectedTools = detectedTargets.map(target => target.tool);
 
   for (const { tool, skillDir } of targets) {
     if (fs.existsSync(skillDir)) {
@@ -48,11 +52,10 @@ export default async function add(name, { link = false } = {}) {
       copyDir(sourceDir, skillDir);
       console.log(`✓ ${tool}: 已复制`);
     }
-  }
 
-  if (link) {
-    set(projectDir, name, { link: true });
-  } else {
-    set(projectDir, name, { hash: hashDir(sourceDir), link: false });
+    const entry = link
+      ? { link: true }
+      : { hash: hashDir(sourceDir), link: false };
+    setTarget(projectDir, name, tool, entry, detectedTools);
   }
 }

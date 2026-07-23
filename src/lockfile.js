@@ -23,15 +23,40 @@ export function get(projectDir, name) {
   return readLock(projectDir)[name] ?? null;
 }
 
-export function set(projectDir, name, entry) {
+export function getTarget(projectDir, name, tool) {
+  const entry = get(projectDir, name);
+  if (!entry) return null;
+  return entry.targets ? entry.targets[tool] ?? null : entry;
+}
+
+export function listNames(projectDir) {
+  return Object.keys(readLock(projectDir));
+}
+
+export function setTarget(projectDir, name, tool, entry, detectedTools = [tool]) {
   const lock = readLock(projectDir);
-  lock[name] = entry;
+  const existing = lock[name];
+  const targets = existing?.targets
+    ? { ...existing.targets }
+    : Object.fromEntries(detectedTools.map(targetTool => [targetTool, existing]).filter(([, value]) => value));
+  targets[tool] = entry;
+  lock[name] = { targets };
   writeLock(projectDir, lock);
 }
 
-export function remove(projectDir, name) {
+export function removeTarget(projectDir, name, tool, detectedTools = [tool]) {
   const lock = readLock(projectDir);
-  delete lock[name];
+  const existing = lock[name];
+  if (!existing) return;
+  const targets = existing.targets
+    ? { ...existing.targets }
+    : Object.fromEntries(detectedTools.map(targetTool => [targetTool, existing]));
+  delete targets[tool];
+  if (Object.keys(targets).length === 0) {
+    delete lock[name];
+  } else {
+    lock[name] = { targets };
+  }
   writeLock(projectDir, lock);
 }
 
