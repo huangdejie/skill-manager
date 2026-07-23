@@ -1,10 +1,11 @@
 import fs from 'fs';
 import path from 'path';
 
-const TOOLS = [
-  { name: 'claude-code', detect: '.claude', skillsDir: '.claude/skills' },
-  { name: 'opencode',    detect: '.opencode', skillsDir: '.opencode/skills' },
-];
+export const TOOLS = Object.freeze([
+  Object.freeze({ name: 'claude-code', detect: '.claude', skillsDir: '.claude/skills' }),
+  Object.freeze({ name: 'opencode', detect: '.opencode', skillsDir: '.opencode/skills' }),
+  Object.freeze({ name: 'codex', detect: '.codex', skillsDir: '.codex/skills' }),
+]);
 
 export function detectTargetPaths(projectDir, skillName) {
   return TOOLS

@@ -2,11 +2,7 @@ import fs from 'fs';
 import path from 'path';
 import { getConfig } from '../config.js';
 import { readSkill } from '../skill.js';
-
-const TOOLS = [
-  { name: 'claude-code', skillsDir: '.claude/skills' },
-  { name: 'opencode',    skillsDir: '.opencode/skills' },
-];
+import { TOOLS } from '../adapters/index.js';
 
 function formatTags(tags) {
   if (!tags || tags.length === 0) return '-';

@@ -4,8 +4,8 @@ import { confirm, input, select } from '@inquirer/prompts';
 import { getConfig } from '../config.js';
 import { readSkill, validateSkill, writeSkill } from '../skill.js';
 import { copyDir } from '../copy.js';
-
-const TOOL_DIRS = ['.claude/skills', '.opencode/skills'];
+import { TOOLS } from '../adapters/index.js';
+import { hashDir } from '../lockfile.js';
 
 export default async function push(nameOrPath) {
   const projectDir = process.cwd();
@@ -45,30 +45,36 @@ export default async function push(nameOrPath) {
   console.log(`✓ "${skill.data.name}" 已推入中心库`);
 }
 
-async function resolveSource(nameOrPath, projectDir) {
+export async function resolveSource(nameOrPath, projectDir, chooseSource = select) {
   if (nameOrPath.startsWith('.') || nameOrPath.startsWith('/')) {
     const resolved = path.resolve(nameOrPath);
     return fs.existsSync(resolved) ? resolved : null;
   }
 
-  const candidates = TOOL_DIRS
-    .map(d => path.join(projectDir, d, nameOrPath))
-    .filter(d => fs.existsSync(d));
+  const candidates = TOOLS
+    .map(tool => ({
+      tool,
+      sourceDir: path.join(projectDir, tool.skillsDir, nameOrPath),
+    }))
+    .filter(candidate => fs.existsSync(candidate.sourceDir));
 
   if (candidates.length === 0) return null;
-  if (candidates.length === 1) return candidates[0];
+  if (candidates.length === 1) return candidates[0].sourceDir;
 
-  const [a, b] = candidates;
-  const contentA = fs.readFileSync(path.join(a, 'SKILL.md'), 'utf-8');
-  const contentB = fs.readFileSync(path.join(b, 'SKILL.md'), 'utf-8');
-  if (contentA === contentB) return a;
+  const firstHash = hashDir(candidates[0].sourceDir);
+  if (candidates.every(candidate => hashDir(candidate.sourceDir) === firstHash)) {
+    return candidates[0].sourceDir;
+  }
 
   // 内容不同，让用户选择
   let chosen;
   try {
-    chosen = await select({
-      message: `两个工具目录中的 "${nameOrPath}" 内容不同，使用哪个？`,
-      choices: TOOL_DIRS.map((d, i) => ({ name: d, value: candidates[i] })),
+    chosen = await chooseSource({
+      message: `多个工具目录中的 "${nameOrPath}" 内容不同，使用哪个？`,
+      choices: candidates.map(candidate => ({
+        name: candidate.tool.skillsDir,
+        value: candidate.sourceDir,
+      })),
     });
   } catch {
     return null;

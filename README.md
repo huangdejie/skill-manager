@@ -4,7 +4,7 @@
 
 ## 背景
 
-使用 Claude Code、OpenCode 等 AI 工具时，每个项目都需要维护一套 skill 文件。Skill Manager 提供一个中心库，让你一次管理、按需分发。
+使用 Claude Code、OpenCode、Codex 等 AI 工具时，每个项目都需要维护一套 skill 文件。Skill Manager 提供一个中心库，让你一次管理、按需分发。
 
 ## 安装
 
@@ -134,8 +134,9 @@ Skill 正文内容（prompt/指令）...
 |------|---------|---------|
 | Claude Code | `.claude/` | `.claude/skills/<name>/` |
 | OpenCode | `.opencode/` | `.opencode/skills/<name>/` |
+| Codex | `.codex/` | `.codex/skills/<name>/` |
 
-两个工具都有时，同时安装到两个路径。
+这里管理的是项目级 skill；只有项目根目录中存在对应工具目录时，才会向该工具分发。多个工具同时存在时，skill 会同时安装到所有检测到的路径。例如 `.claude/`、`.opencode/` 和 `.codex/` 都存在时，将同时安装三份。
 
 ---
 

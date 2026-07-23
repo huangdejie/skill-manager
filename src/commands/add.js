@@ -20,7 +20,7 @@ export default async function add(name, { link = false } = {}) {
 
   const targets = detectTargetPaths(projectDir, name);
   if (targets.length === 0) {
-    console.error('当前项目未检测到支持的工具目录（.claude/ 或 .opencode/）');
+    console.error('当前项目未检测到支持的工具目录（.claude/、.opencode/ 或 .codex/）');
     process.exit(1);
   }
 

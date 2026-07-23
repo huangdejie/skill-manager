@@ -7,7 +7,7 @@
     "skill": "./src/index.js"
   },
   "scripts": {
-    "test": "echo \"No tests yet\""
+    "test": "node --test test/*.test.js"
   },
   "dependencies": {
     "@inquirer/prompts": "^8.5.2",
